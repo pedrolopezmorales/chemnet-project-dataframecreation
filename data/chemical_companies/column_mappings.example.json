@@ -1,0 +1,130 @@
+{
+  "2024 CDR Manufacture-Import Information.csv": {
+    "source_name": "EPA CDR 2024 manufacture/import",
+    "source_url": "https://www.epa.gov/chemical-data-reporting/access-cdr-data",
+    "encoding": "cp1252",
+    "relation_mode": "cdr_manufacture_import",
+    "default_relationship": "Chemical manufacturer/importer (EPA CDR)",
+    "relationship_prefix": "EPA CDR manufacture/import activity",
+    "company_name_fallbacks": [
+      "DOMESTIC PARENT COMPANY NAME",
+      "FOREIGN PARENT COMPANY NAME",
+      "SITE NAME"
+    ],
+    "defaults": {"country": "United States", "volume_unit": "pounds"},
+    "columns": {
+      "company_name": "STANDARDIZED PARENT COMPANY NAME",
+      "company_id": "DOMESTIC PC DUN & BRADSTREET NUMBER",
+      "parent_company": "FOREIGN PARENT COMPANY NAME",
+      "chemical_relationship": "ACTIVITY",
+      "activity_type": "ACTIVITY",
+      "chemical_name": "CHEMICAL NAME",
+      "chemical_identifier": "CHEMICAL ID",
+      "identifier_type": "CHEMICAL ID TYPE",
+      "industry_code": "SITE NAICS CODE 1",
+      "industry_description": "SITE NAICS CODE 1",
+      "volume_or_capacity": "2023 PV",
+      "region": "SITE STATE",
+      "city": "SITE CITY",
+      "postal_code": "SITE POSTAL CODE",
+      "site_name": "SITE NAME",
+      "facility_id": "EPA FACILITY REGISTRY ID"
+    }
+  },
+  "2024 CDR Industrial Processing and Use Information.csv": {
+    "source_name": "EPA CDR 2024 industrial processing/use",
+    "source_url": "https://www.epa.gov/chemical-data-reporting/access-cdr-data",
+    "encoding": "cp1252",
+    "relation_mode": "cdr_industrial",
+    "default_relationship": "Chemical industrial processing/use (EPA CDR)",
+    "relationship_prefix": "EPA CDR industrial processing/use activity",
+    "company_name_fallbacks": [
+      "DOMESTIC PARENT COMPANY NAME",
+      "FOREIGN PARENT COMPANY NAME",
+      "SITE NAME"
+    ],
+    "defaults": {"country": "United States", "volume_unit": "percent of production volume"},
+    "columns": {
+      "company_name": "STANDARDIZED PARENT COMPANY NAME",
+      "company_id": "DOMESTIC PC DUN & BRADSTREET NUMBER",
+      "parent_company": "FOREIGN PARENT COMPANY NAME",
+      "chemical_relationship": "ACTIVITY",
+      "activity_type": "ACTIVITY",
+      "industrial_operation": "INDUSTRIAL TYPE OF PROCESS OR USE OPERATION",
+      "chemical_name": "CHEMICAL NAME",
+      "chemical_identifier": "CHEMICAL ID",
+      "identifier_type": "CHEMICAL ID TYPE",
+      "industry_code": "SITE NAICS CODE 1",
+      "industry_description": "INDUSTRIAL SECTOR",
+      "volume_or_capacity": "IND PV PCT",
+      "region": "SITE STATE",
+      "city": "SITE CITY",
+      "postal_code": "SITE POSTAL CODE",
+      "site_name": "SITE NAME",
+      "facility_id": "EPA FACILITY REGISTRY ID"
+    }
+  },
+  "2024 CDR Consumer and Commercial Use Information.csv": {
+    "source_name": "EPA CDR 2024 consumer/commercial use",
+    "source_url": "https://www.epa.gov/chemical-data-reporting/access-cdr-data",
+    "encoding": "cp1252",
+    "relation_mode": "cdr_consumer",
+    "default_relationship": "Chemical consumer/commercial product use (EPA CDR)",
+    "relationship_prefix": "EPA CDR consumer/commercial use activity",
+    "company_name_fallbacks": [
+      "DOMESTIC PARENT COMPANY NAME",
+      "FOREIGN PARENT COMPANY NAME",
+      "SITE NAME"
+    ],
+    "defaults": {"country": "United States", "volume_unit": "percent of production volume"},
+    "columns": {
+      "company_name": "STANDARDIZED PARENT COMPANY NAME",
+      "company_id": "DOMESTIC PC DUN & BRADSTREET NUMBER",
+      "parent_company": "FOREIGN PARENT COMPANY NAME",
+      "chemical_relationship": "ACTIVITY",
+      "activity_type": "ACTIVITY",
+      "consumer_category": "CONSUMER / COMMERCIAL PRODUCT CATEGORY",
+      "chemical_name": "CHEMICAL NAME",
+      "chemical_identifier": "CHEMICAL ID",
+      "identifier_type": "CHEMICAL ID TYPE",
+      "industry_code": "SITE NAICS CODE 1",
+      "industry_description": "CONSUMER / COMMERCIAL PRODUCT CATEGORY",
+      "volume_or_capacity": "C / C PV PCT",
+      "region": "SITE STATE",
+      "city": "SITE CITY",
+      "postal_code": "SITE POSTAL CODE",
+      "site_name": "SITE NAME",
+      "facility_id": "EPA FACILITY REGISTRY ID"
+    }
+  },
+  "2024 CDR Nationally Aggregated Production Volumes.csv": {
+    "skip": true
+  },
+  "NATIONAL_SINGLE.CSV": {
+    "skip": true
+  },
+  "2024_us.csv": {
+    "source_name": "EPA TRI Basic Data 2024",
+    "source_url": "https://data.epa.gov/efservice/downloads/tri/mv_tri_basic_download/2024_US/csv",
+    "default_relationship": "TRI reporter for listed chemical activity",
+    "relation_mode": "tri_reporter",
+    "company_name_fallbacks": ["15. PARENT CO NAME", "4. FACILITY NAME"],
+    "defaults": {"country": "United States"},
+    "columns": {
+      "company_name": "17. STANDARD PARENT CO NAME",
+      "company_id": "16. PARENT CO DB NUM",
+      "parent_company": "20. STANDARD FOREIGN PARENT CO NAME",
+      "chemical_name": "37. CHEMICAL",
+      "chemical_identifier": "40. CAS#",
+      "identifier_type": "40. CAS#",
+      "industry_code": "30. PRIMARY NAICS",
+      "industry_description": "23. INDUSTRY SECTOR",
+      "site_name": "4. FACILITY NAME",
+      "city": "6. CITY",
+      "region": "8. ST",
+      "postal_code": "9. ZIP",
+      "source_record_id": "36. DOC_CTRL_NUM",
+      "facility_id": "3. FRS ID"
+    }
+  }
+}

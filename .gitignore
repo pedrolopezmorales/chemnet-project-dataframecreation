@@ -6,3 +6,14 @@ build/
 dist/
 *.egg-info/
 .pytest_cache/
+
+/data/studies/**
+!/data/studies/README.md
+/data/funding_sources/**
+!/data/funding_sources/README.md
+/data/chemical_companies/**
+!/data/chemical_companies/README.md
+!/data/chemical_companies/column_mappings.example.json
+!/data/chemical_companies/raw/
+/data/chemical_companies/raw/**
+!/data/chemical_companies/raw/README.md

@@ -11,10 +11,13 @@ import json
 import os
 import re
 import sys
+import time
 from pathlib import Path
 from typing import Any
 
 import pandas as pd
+
+from .classification_updates import _with_classification_category, classification_category
 
 DEFAULT_FILTERED_INPUT = "https://ucsf.box.com/shared/static/9opirilxmi2d1spger8geg785810743z.csv"
 PLACEHOLDER_CHEMICALS = {"graphical abstract", "no chemicals found"}
@@ -140,7 +143,9 @@ def create_company_classifications(
         return classifications
 
     for index, company in enumerate(pending, start=1):
-        classifications[company] = helpers.categorize_funding_source(company)
+        classifications[company] = _with_classification_category(
+            classifications.get(company), helpers.categorize_funding_source(company)
+        )
         if index % 50 == 0 or index == len(pending):
             print(f"Classified {index}/{len(pending)} companies ({index / len(pending):.1%})")
 
@@ -149,6 +154,150 @@ def create_company_classifications(
         json.dump(classifications, destination, indent=2, ensure_ascii=False)
     print(f"Saved {len(classifications)} classifications")
     return classifications
+
+
+def reclassify_unknown_funding_sources(
+    data_dir: str | Path | None = None,
+    *,
+    output_file: str | Path | None = None,
+    limit: int | None = None,
+    checkpoint_interval: int = 25,
+    delay_seconds: float = 0.25,
+    helpers: Any = None,
+) -> dict[str, Any]:
+    """Retry unknown funding sources into a separate, resumable comparison file."""
+    helpers = helpers or _network_helpers()
+    source_path = _classification_path(data_dir, "company_classifications.json")
+    output_path = Path(output_file) if output_file else source_path.with_name(
+        "company_classifications_reclassified.json"
+    )
+    checked_path = output_path.with_name(f"{output_path.stem}_checked.json")
+    if source_path.resolve() == output_path.resolve():
+        raise ValueError("Reclassification output must not replace company_classifications.json")
+    if limit is not None and limit < 0:
+        raise ValueError("limit must be zero or greater")
+    if checkpoint_interval < 1:
+        raise ValueError("checkpoint_interval must be at least one")
+    if delay_seconds < 0:
+        raise ValueError("delay_seconds must be zero or greater")
+
+    try:
+        with source_path.open("r", encoding="utf-8") as source:
+            original = json.load(source)
+        if not isinstance(original, dict):
+            raise ValueError(f"Expected a JSON object in {source_path}")
+    except FileNotFoundError:
+        raise FileNotFoundError(f"Classification file not found: {source_path}")
+
+    classifications = dict(original)
+    checked_names = set()
+    if output_path.exists():
+        with output_path.open("r", encoding="utf-8") as source:
+            previous_output = json.load(source)
+        if not isinstance(previous_output, dict):
+            raise ValueError(f"Expected a JSON object in {output_path}")
+        for company, category in previous_output.items():
+            if classification_category(original.get(company, "Unknown")).strip().casefold() == "unknown":
+                classifications[company] = _with_classification_category(
+                    original.get(company), classification_category(category)
+                )
+    if checked_path.exists():
+        with checked_path.open("r", encoding="utf-8") as source:
+            previous_checked = json.load(source)
+        if not isinstance(previous_checked, list):
+            raise ValueError(f"Expected a JSON list in {checked_path}")
+        checked_names = {str(company) for company in previous_checked}
+
+    companies = sorted(
+        {
+            company.strip()
+            for company in helpers.no_dup_comp
+            if isinstance(company, str) and company.strip()
+        }
+    )
+    candidates = [
+        company
+        for company in companies
+        if classification_category(original.get(company, "Unknown")).strip().casefold() == "unknown"
+    ]
+    pending = [
+        company
+        for company in candidates
+        if classification_category(classifications.get(company, "Unknown")).strip().casefold() == "unknown"
+        and company not in checked_names
+    ]
+    if limit is not None:
+        pending = pending[:limit]
+
+    from .classification import clear_funding_source_caches
+
+    clear_funding_source_caches()
+    changed_this_run = 0
+    resolved_this_run = 0
+
+    def save_json_checkpoint(path: Path, payload: Any) -> None:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        temporary_path = path.with_suffix(path.suffix + ".tmp")
+        with temporary_path.open("w", encoding="utf-8") as destination:
+            json.dump(payload, destination, indent=2, ensure_ascii=False)
+            destination.write("\n")
+        temporary_path.replace(path)
+
+    def save_checkpoint() -> None:
+        save_json_checkpoint(output_path, classifications)
+        save_json_checkpoint(checked_path, sorted(checked_names))
+
+    for index, company in enumerate(pending, start=1):
+        category = helpers.categorize_funding_source(company)
+        classifications[company] = _with_classification_category(classifications.get(company), category)
+        checked_names.add(company)
+        if str(category).strip().casefold() != "unknown":
+            resolved_this_run += 1
+            if classification_category(original.get(company, "Unknown")).strip().casefold() != str(category).strip().casefold():
+                changed_this_run += 1
+        if index % checkpoint_interval == 0 or index == len(pending):
+            save_checkpoint()
+            print(f"Rechecked {index}/{len(pending)} unknown funding sources; saved checkpoint")
+        if delay_seconds and index < len(pending):
+            time.sleep(delay_seconds)
+
+    if not pending:
+        save_checkpoint()
+
+    changed_total = sum(
+        classification_category(original.get(company, "Unknown")).strip().casefold()
+        != classification_category(classifications.get(company, "Unknown")).strip().casefold()
+        and classification_category(classifications.get(company, "Unknown")).strip().casefold() != "unknown"
+        for company in candidates
+    )
+    remaining_unknown = sum(
+        classification_category(classifications.get(company, "Unknown")).strip().casefold() == "unknown"
+        for company in candidates
+    )
+
+    summary = {
+        "checked": len(pending),
+        "resolved": resolved_this_run,
+        "changed_this_run": changed_this_run,
+        "changed_total": changed_total,
+        "still_unknown": sum(
+            classification_category(classifications.get(company, "Unknown")).strip().casefold() == "unknown"
+            for company in pending
+        ),
+        "remaining_unknown": remaining_unknown,
+        "path": output_path,
+        "checked_path": checked_path,
+        "checked_total": len(checked_names),
+    }
+    print(
+        f"Reclassification complete: checked {summary['checked']}, "
+        f"changed this run {summary['changed_this_run']}, "
+        f"changed total {summary['changed_total']}, "
+        f"still unknown in this run {summary['still_unknown']}, "
+        f"remaining unknown overall {summary['remaining_unknown']}"
+    )
+    print(f"Comparison dictionary saved to {output_path}")
+    return summary
 
 
 def create_main_dataframe(
@@ -463,7 +612,7 @@ def create_funding_source_dataframe(
         if _is_placeholder_funding_source(name) or name not in company_assoc_names:
             continue
         if category_key != "all":
-            classification = str(helpers.company_classification_dict.get(name, "Unknown")).strip().lower()
+            classification = classification_category(helpers.company_classification_dict.get(name, "Unknown")).strip().lower()
             if (classification or "unknown") != category_key:
                 continue
         top_companies.append((name, count))
@@ -474,7 +623,7 @@ def create_funding_source_dataframe(
     for index, (company, study_count) in enumerate(top_companies, start=1):
         print(f"Processing {index}/{len(top_companies)}: {company}")
         try:
-            classification = helpers.company_classification_dict.get(company, "Unknown")
+            classification = classification_category(helpers.company_classification_dict.get(company, "Unknown"))
             connections = helpers.show_company_connections(company)
             chemicals = connections.get("Chemicals", []) if isinstance(connections, dict) else []
             chemicals = sorted(chemicals or [], key=helpers.count_key, reverse=True)
@@ -492,7 +641,7 @@ def create_funding_source_dataframe(
             rows.append({
                 "company": company,
                 "study_count": int(study_count),
-                "classification": helpers.company_classification_dict.get(company, "Unknown"),
+                "classification": classification_category(helpers.company_classification_dict.get(company, "Unknown")),
                 "top_chemicals": "",
                 "description": "",
                 "wiki_url": "",
